@@ -3,16 +3,16 @@
 独立构建配方，不是 DeepSeek 官方发行或上游源码 fork。CI 自动跟踪 canonical `deepseek-ai/deepseek-harness` 的 `master`，每次构建固定解析得到的完整 SHA。仓库内 `upstream.json` 只是最近一次本地复现快照，实际已发布版本以上方发布摘要为准；App ID 固定为 `com.leexiexie.dshdesktop`。
 
 <!-- release-summary:begin -->
-最近发布 [`v0.2.3-alpha.4.20261205.47553306036001`](https://github.com/LeeXieXie/deepseek-harness/releases/tag/v0.2.3-alpha.4.20261205.47553306036001)（2026-12-05 18:38 UTC）· 未签名、非官方社区构建 · ZIP 422,507,870 字节
+最近发布 [`v0.3.0-rc.2.20261215.49453355917001`](https://github.com/LeeXieXie/deepseek-harness/releases/tag/v0.3.0-rc.2.20261215.49453355917001)（2026-12-15 03:29 UTC）· 未签名、非官方社区构建 · ZIP 430,356,255 字节
 
 | 项目 | 值 |
 | --- | --- |
-| 社区版本 | `v0.2.3-alpha.4.20261205.47553306036001` |
-| 上游源码 | [`da0d9842537f4ce472691d53ad9467eaa5a0b0a8`](https://github.com/deepseek-ai/deepseek-harness/commit/da0d9842537f4ce472691d53ad9467eaa5a0b0a8)（`0.2.3-alpha.4`） |
-| 构建时间 | `2026-12-05T18:38:29.990Z` |
-| Windows x64 ZIP | `dshdesktop-0.2.3-alpha.4.20261205.47553306036001-windows-x64.zip`，422,507,870 字节 |
-| ZIP SHA256 | `916791b1997b1aa50266059983ce5f6f329ee1cf5d8e0d5dca703bc56a61869d` |
-| 社区补丁 | `community-unsigned-no-policy-v1` |
+| 社区版本 | `v0.3.0-rc.2.20261215.49453355917001` |
+| 上游源码 | [`5cbf6b8d614020bb10f4c1343b0f26c61a40767f`](https://github.com/deepseek-ai/deepseek-harness/commit/5cbf6b8d614020bb10f4c1343b0f26c61a40767f)（`0.3.0-rc.2`） |
+| 构建时间 | `2026-12-15T03:29:19.044Z` |
+| Windows x64 ZIP | `dshdesktop-0.3.0-rc.2.20261215.49453355917001-windows-x64.zip`，430,356,255 字节 |
+| ZIP SHA256 | `18b326a6277305c24c7f4604adb15a6f04cec9194a58907607b685a3499bef4b` |
+| 社区补丁 | `community-unsigned-no-policy-official-brand-v2` |
 | 分发性质 | 未签名社区构建，非 DeepSeek 官方发行；应用内无自动更新，更新由 Scoop 管理 |
 
 此区域由 `scripts/update-release-docs.mjs` 在每次发布后自动生成，请勿手工编辑；完整说明见 [release-notes.md](release-notes.md)。
@@ -20,16 +20,17 @@
 
 ## 更新行为与显式社区补丁
 
-上游 unsigned 已省略普通 electron-updater feed，但 Windows 没有公开配置关闭 mandatory update policy；上游 unsigned 打包还固定选择 `local` 客户端 profile，因此侧栏显示 `DSH 本地构建` 和完整社区版本徽标。经明确决定，本配方在自己的临时副本应用 `scripts/apply-community-patch.mjs`，标识 `community-unsigned-no-policy-official-brand-v1`。它在六个文件中包含十四处精确原文补丁（十六行改动）：
+上游 unsigned 已省略普通 electron-updater feed，但 Windows 没有公开配置关闭 mandatory update policy；上游 unsigned 打包还固定选择 `local` 客户端 profile，因此侧栏显示 `DSH 本地构建` 和完整社区版本徽标。经明确决定，本配方在自己的临时副本应用 `scripts/apply-community-patch.mjs`，标识 `community-unsigned-no-policy-official-brand-v2`。它在七个文件中包含十五处精确原文补丁（新增十七行、删除十六行）：
 
-1. `electron-builder-config.mjs` 的 policy 选择改为 `unsigned ? undefined : resolveDesktopPolicyEnvironment(env)`；
+1. `electron-builder-config.mjs` 的 policy 选择改为 `unsigned ? undefined : resolveDesktopPolicyEnvironment(env)`，兼容上游 `packagesMacOS && unsigned` 与 `!packagesWindows && unsigned` 两种原文；
 2. `desktop-package-environment.mjs` 的 policy 预检改为仅非 unsigned 执行；
 3. `package-target.ts` 的 unsigned 构建由 `--profile local` 改为 `--profile official`；
 4. `pack-local-packages.ts` 读取构建记录时同样期望 `official`，否则 unsigned 打包会在验证阶段失败；
 5. 上游 `package-target-stages.spec.ts` 中四处对应的 stage 断言和失败注入用例改为 unsigned 执行 `run build --profile official`、signed 仍执行 `run build:official`，否则 `build:check` 因旧断言失败；
-6. 上游 `pack-local-packages.spec.ts` 的六处夹具改为默认 `official`，并把 `local` 记录作为应被本地打包拒绝的反例，同时保留发布打包命令对 `local` 的拒绝测试。
+6. 上游 `pack-local-packages.spec.ts` 的六处夹具改为默认 `official`，并把 `local` 记录作为应被本地打包拒绝的反例，同时保留发布打包命令对 `local` 的拒绝测试；
+7. `packages/computer-use/app-cast/native/build.mjs` 的 Windows `cl` 参数增加 `/D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS`，使使用 `/std:c++17` 的 app-cast helper 通过 Visual Studio 2026 的旧版协程弃用检查（`STL1011`），不改变其运行时行为。
 
-十四处原文必须各出现一次，先验证全部再写入，版本变化或重复执行都失败。`official` profile 只把 `DSH_CLIENT_BUILD_PROFILE` 设为 `official`、标题设为 `DeepSeek Harness`，不再注入 dirty 标记，使官方品牌插件注册侧栏标志和名称、隐藏本地版本徽标；它不会把社区构建变成官方发行，也不改变签名状态或更新行为。
+十五处原文必须各出现一次，先验证全部再写入，版本变化或重复执行都失败。`official` profile 只把 `DSH_CLIENT_BUILD_PROFILE` 设为 `official`、标题设为 `DeepSeek Harness`，不再注入 dirty 标记，使官方品牌插件注册侧栏标志和名称、隐藏本地版本徽标；它不会把社区构建变成官方发行，也不改变签名状态或更新行为。
 
 上游 runtime 的 `resolveDesktopPolicyConfig(undefined)` 支持不查询政策，builder 的 beforePack 已对 undefined 提前返回。补丁使社区 unsigned 包没有 mandatory-policy 元数据，不填假 origin，不伪造服务响应，不修改认证、sandbox、签名验证、runtime inventory 或 smoke。signed 模式仍执行上游政策并使用官方打包路径。构建记录明确标记补丁和 upstreamDirty，临时源码变更不是原始上游提交本身。包更新由 Scoop 管理。本配方不改动原始 `C:\code\deepseek-harness-build`；Scoop 清单在独立的 [scoop-personal](https://github.com/LeeXieXie/scoop-personal/blob/master/bucket/deepseek-harness.json) 中维护。
 
