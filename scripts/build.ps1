@@ -94,7 +94,7 @@ $Record = [ordered]@{
     schemaVersion = 1; repository = $Pin.repository; commit = $Commit.Trim(); productVersion = $Pin.productVersion
     version = $Version; appId = $Pin.appId; platform = 'windows'; architecture = 'x64'; unsigned = $true
     automaticUpdates = $false; mandatoryUpdatePolicy = $false; upstreamDirty = $true
-    communityPatch = 'community-unsigned-no-policy-official-brand-v1'
+    communityPatch = 'community-unsigned-no-policy-official-brand-v2'
     node = $NodeVersion.Trim(); pnpm = $PnpmVersion.Trim(); builtAt = [DateTime]::UtcNow.ToString('o')
     verification = 'Upstream package-target runtime/ASAR/payload/Host smoke and build:check passed. GUI/policy service acceptance not tested.'
 }

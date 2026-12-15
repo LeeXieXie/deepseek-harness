@@ -14,6 +14,7 @@ const files = new Map([
   ['apps/desktop/scripts/pack-local-packages.ts', []],
   ['apps/desktop/tests/package-target-stages.spec.ts', []],
   ['apps/desktop/tests/pack-local-packages.spec.ts', []],
+  ['packages/computer-use/app-cast/native/build.mjs', []],
 ])
 files.get('apps/desktop/scripts/electron-builder-config.mjs').push(
     'const policy = !packagesWindows && unsigned ? undefined : resolveDesktopPolicyEnvironment(env)')
@@ -47,6 +48,8 @@ it.each(['official', 'stale', 'missing'] as const)('rejects %s client artifacts 
   expect(result.output).toMatch(kind === 'official' ? /DSH_CLIENT_BUILD_PROFILE/ : kind === 'stale' ? /artifacts differ/ : /client build record/)
 it('rejects local client artifacts in the release packing command', async () => {
   const root = fixture()`)
+files.get('packages/computer-use/app-cast/native/build.mjs').push(
+    "    '/nologo', '/std:c++17', '/EHsc', '/MD', '/O2', '/utf-8', '/D_WIN32_WINNT=0x0A00',")
 
 function writeFixture(directory, policy) {
   for (const [name, lines] of files) {
@@ -60,6 +63,8 @@ function writeFixture(directory, policy) {
 writeFixture(root, 'const policy = !packagesWindows && unsigned ? undefined : resolveDesktopPolicyEnvironment(env)')
 execFileSync(process.execPath, [script, root, '--check'])
 assert.equal(readFileSync(join(root, [...files.keys()][0]), 'utf8'), files.get('apps/desktop/scripts/electron-builder-config.mjs')[0] + '\n')
+assert.equal(readFileSync(join(root, 'packages/computer-use/app-cast/native/build.mjs'), 'utf8'),
+  files.get('packages/computer-use/app-cast/native/build.mjs')[0] + '\n')
 execFileSync(process.execPath, [script, root])
 assert.match(readFileSync(join(root, 'apps/desktop/scripts/electron-builder-config.mjs'), 'utf8'), /const policy = unsigned \? undefined : resolveDesktopPolicyEnvironment\(env\)/)
 assert.match(readFileSync(join(root, 'apps/desktop/scripts/desktop-package-environment.mjs'), 'utf8'), /if \(!options.unsigned\) resolveDesktopPolicyEnvironment\(environment\)/)
@@ -77,6 +82,8 @@ assert.match(packer, /dsh-desktop-pack-/u)
 assert.match(packer, /fixture\(profile: 'local' \| 'official' = 'official'\)/u)
 assert.match(packer, /it\.each\(\['local', 'stale', 'missing'\]/u)
 assert.match(packer, /fixture\('local'\)/u)
+assert.match(readFileSync(join(root, 'packages/computer-use/app-cast/native/build.mjs'), 'utf8'),
+  /'\/D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS',/u)
 assert.throws(() => execFileSync(process.execPath, [script, root], { stdio: 'pipe' }))
 const legacy = join(root, 'legacy')
 writeFixture(legacy, 'const policy = packagesMacOS && unsigned ? undefined : resolveDesktopPolicyEnvironment(env)')
@@ -91,4 +98,6 @@ writeFixture(marker, 'const policy = changedMacOSAndWindows()')
 assert.throws(() => execFileSync(process.execPath, [script, marker], { stdio: 'pipe' }))
 assert.equal(readFileSync(join(marker, 'apps/desktop/scripts/package-target.ts'), 'utf8'), `${files.get('apps/desktop/scripts/package-target.ts')[0] + ('\n')}`)
 assert.equal(readFileSync(join(marker, 'apps/desktop/scripts/pack-local-packages.ts'), 'utf8'), `${files.get('apps/desktop/scripts/pack-local-packages.ts')[0] + ('\n')}`)
+assert.equal(readFileSync(join(marker, 'packages/computer-use/app-cast/native/build.mjs'), 'utf8'),
+  `${files.get('packages/computer-use/app-cast/native/build.mjs')[0]}\n`)
 console.log('PASS: exact preimages validated before writes, unsigned-only policy and official branding, duplicate patch rejected')

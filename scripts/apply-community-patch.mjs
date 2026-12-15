@@ -62,6 +62,9 @@ const patches = [
   const root = fixture()`,
     `it('rejects local client artifacts in the release packing command', async () => {
   const root = fixture('local')`],
+  ['packages/computer-use/app-cast/native/build.mjs',
+    "    '/nologo', '/std:c++17', '/EHsc', '/MD', '/O2', '/utf-8', '/D_WIN32_WINNT=0x0A00',",
+    "    '/nologo', '/std:c++17', '/EHsc', '/MD', '/O2', '/utf-8', '/D_WIN32_WINNT=0x0A00',\n    '/D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS',"],
 ]
 // Validate every exact preimage before writing any file. Signed builds keep upstream policy.
 // Patches are applied in order per file so several exact edits can share one source file.
@@ -77,4 +80,4 @@ for (const [file, before, after] of patches) {
 if (!process.argv.includes('--check')) {
   for (const [path, text] of edits) writeFileSync(path, text)
 }
-console.log(`${process.argv.includes('--check') ? 'Validated' : 'Applied'} community-unsigned-no-policy-official-brand-v1: unsigned only, official profile branding, no authentication or integrity changes`)
+console.log(`${process.argv.includes('--check') ? 'Validated' : 'Applied'} community-unsigned-no-policy-official-brand-v2: unsigned only, official profile branding, Windows SDK coroutine compatibility, no authentication or integrity changes`)

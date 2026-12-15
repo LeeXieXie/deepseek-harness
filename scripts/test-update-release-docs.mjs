@@ -21,7 +21,7 @@ const record = {
   version,
   appId: 'com.leexiexie.dshdesktop',
   unsigned: true,
-  communityPatch: 'community-unsigned-no-policy-official-brand-v1',
+  communityPatch: 'community-unsigned-no-policy-official-brand-v2',
   node: '24.22.3',
   pnpm: '11.28.5',
   builtAt: '2026-12-05T18:38:29.9907076Z',
@@ -52,6 +52,7 @@ test('generates README summary and release notes, then is idempotent', () => {
   assert.match(firstReadme, new RegExp(digest))
   assert.match(firstNotes, /Unofficial, unsigned Windows x64/u)
   assert.match(firstNotes, /official client branding profile/u)
+  assert.match(firstNotes, /legacy-coroutine deprecation gate/u)
   assert.match(firstNotes, /scoop update deepseek-harness/u)
   assert.match(firstNotes, /https:\/\/github\.com\/LeeXieXie\/deepseek-harness\/releases\/download\//u)
   assert.match(firstNotes, /scoop bucket add personal https:\/\/github\.com\/LeeXieXie\/scoop-personal/u)
@@ -114,6 +115,7 @@ test('describes the old local branding for a legacy patch record', () => {
   })
   assert.match(documents.notes, /upstream local client branding profile/u)
   assert.doesNotMatch(documents.notes, /the official client branding profile/u)
+  assert.doesNotMatch(documents.notes, /legacy-coroutine deprecation gate/u)
 })
 
 test('rejects a missing build record', () => {

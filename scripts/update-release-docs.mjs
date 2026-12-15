@@ -140,6 +140,9 @@ export function renderNotes({ record, zip, size, url, repository, bucket }) {
   const branding = record.communityPatch.includes('official-brand')
     ? 'the official client branding profile'
     : 'the upstream local client branding profile'
+  const coroutineCompatibility = record.communityPatch === 'community-unsigned-no-policy-official-brand-v2'
+    ? ' It also passes Visual Studio 2026’s legacy-coroutine deprecation gate for the C++17 app-cast helper without changing its runtime behavior.'
+    : ''
   return `# DeepSeek Harness ${record.version}
 
 Unofficial, unsigned Windows x64 portable community build of DeepSeek Harness Desktop.
@@ -161,7 +164,7 @@ release candidate.
 | App ID | \`${record.appId}\` |
 
 The patch makes unsigned packaging skip the upstream mandatory update-policy metadata and build
-${branding}. Authentication, sandbox, runtime inventory, artifact hashing and packaging smoke
+${branding}.${coroutineCompatibility} Authentication, sandbox, runtime inventory, artifact hashing and packaging smoke
 checks are unchanged, and the binary stays unsigned and community-built.
 
 ## Download
