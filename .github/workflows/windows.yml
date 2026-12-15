@@ -124,10 +124,19 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: dshdesktop-windows-x64-${{ github.run_id }}-${{ github.run_attempt }}
           path: release-assets
+      - name: Generate release documentation
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node scripts/update-release-docs.mjs --assets release-assets --readme README.md --notes release-notes.md
+      - name: Verify generated release notes path
+        run: test -f "$GITHUB_WORKSPACE/release-notes.md"
       - name: Verify checksums and publish unique community release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -138,14 +147,39 @@ jobs:
         run: |
           set -euo pipefail
           cd release-assets
-          test -f SHA256SUMS || cd "$RELEASE_VERSION"
+          if ! test -f SHA256SUMS; then
+            test -d "$RELEASE_VERSION"
+            cd "$RELEASE_VERSION"
+          fi
           sha256sum --check --strict SHA256SUMS
           # Never reuse a tag or overwrite an asset, including a failed prior draft.
           if gh api "repos/$GH_REPO/git/ref/tags/v$RELEASE_VERSION" >/dev/null 2>&1; then
             echo 'Release tag already exists, refusing reuse' >&2
             exit 1
           fi
-          gh release create "v$RELEASE_VERSION" ./* --target "$RECIPE_COMMIT" --draft --title "DeepSeek Harness $RELEASE_VERSION" --notes "Unsigned community build, not an official DeepSeek release. May contain upstream release-candidate (RC) code even though GitHub marks this community release latest for Scoop. Automated packaging integrity, runtime/ASAR/payload/Host smoke and build:check only. No GUI, account, model-session or Computer Use qualification. SmartScreen warnings are possible. See build-source.json and SHA256SUMS."
+          gh release create "v$RELEASE_VERSION" ./* --repo "$GH_REPO" --target "$RECIPE_COMMIT" --draft --title "DeepSeek Harness $RELEASE_VERSION" --notes-file "$GITHUB_WORKSPACE/release-notes.md"
           if [ "$PUBLISH_DRAFT" != 'true' ]; then
-            gh release edit "v$RELEASE_VERSION" --draft=false --prerelease=false --latest
+            gh release edit "v$RELEASE_VERSION" --repo "$GH_REPO" --draft=false --prerelease=false --latest
           fi
+      - name: Publish generated release documentation
+        if: ${{ inputs.publish_draft != true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          # Repository rules can block GITHUB_TOKEN writes while still allowing the Release API.
+          if [ "$(gh api "repos/$GH_REPO" --jq '.permissions.push')" != 'true' ]; then
+            echo '::warning::Generated documentation is not committed because GitHub Actions lacks push permission.'
+            exit 0
+          fi
+          # Keep docs commits attributable to a fixed bot identity in this repository's rules.
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add README.md release-notes.md
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "docs: record release $RELEASE_VERSION"
+          # The build may have run for hours; integrate any master changes before pushing.
+          git pull --rebase origin master
+          git push origin HEAD:master

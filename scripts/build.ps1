@@ -61,6 +61,10 @@ try {
         Invoke-Checked pnpm ($PackageArgs + @('--check'))
         if ($CheckOnly) { Write-Host 'Configuration/toolchain preflight passed. No application built.'; return }
         Invoke-Checked pnpm $PackageArgs
+        $ClientRecord = Get-Content "$Source/.dsh-build/client-build-environment.json" -Raw | ConvertFrom-Json
+        if ($ClientRecord.environment.DSH_CLIENT_BUILD_PROFILE -cne 'official') { throw 'Packaged client artifacts do not use the official build profile.' }
+        if ($ClientRecord.environment.DSH_CLIENT_TITLE -cne 'DeepSeek Harness') { throw 'Packaged client artifacts do not use the expected product title.' }
+        if (@($ClientRecord.environment.PSObject.Properties.Name) -contains 'DSH_CLIENT_GIT_DIRTY') { throw 'Packaged official-profile client artifacts carry a dirty marker.' }
         Invoke-Checked pnpm @('run', 'build:check')
     } finally { Pop-Location }
 } finally {
@@ -90,7 +94,7 @@ $Record = [ordered]@{
     schemaVersion = 1; repository = $Pin.repository; commit = $Commit.Trim(); productVersion = $Pin.productVersion
     version = $Version; appId = $Pin.appId; platform = 'windows'; architecture = 'x64'; unsigned = $true
     automaticUpdates = $false; mandatoryUpdatePolicy = $false; upstreamDirty = $true
-    communityPatch = 'community-unsigned-no-policy-v1'
+    communityPatch = 'community-unsigned-no-policy-official-brand-v1'
     node = $NodeVersion.Trim(); pnpm = $PnpmVersion.Trim(); builtAt = [DateTime]::UtcNow.ToString('o')
     verification = 'Upstream package-target runtime/ASAR/payload/Host smoke and build:check passed. GUI/policy service acceptance not tested.'
 }
